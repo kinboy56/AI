@@ -22,6 +22,8 @@ extension DownloadedMangaView {
 
         // Non-reactive state for background management
         private var backgroundUpdateInProgress = false
+        private var backgroundUpdatePending = false
+        private var deletionInProgress = false
         private var lastUpdateId = UUID()
         private var updateDebouncer: Timer?
         private var cancellables = Set<AnyCancellable>()
@@ -116,9 +118,25 @@ extension DownloadedMangaView.ViewModel {
 
     /// Background update that preserves scroll position and selection state
     private func performBackgroundUpdate() async {
-        guard !backgroundUpdateInProgress else { return }
+        guard !deletionInProgress else {
+            backgroundUpdatePending = true
+            return
+        }
+        guard !backgroundUpdateInProgress else {
+            backgroundUpdatePending = true
+            return
+        }
         backgroundUpdateInProgress = true
-        defer { backgroundUpdateInProgress = false }
+        backgroundUpdatePending = false
+        defer {
+            backgroundUpdateInProgress = false
+            if backgroundUpdatePending && !deletionInProgress {
+                backgroundUpdatePending = false
+                Task { [weak self] in
+                    await self?.performBackgroundUpdate()
+                }
+            }
+        }
 
         let updateId = UUID()
         lastUpdateId = updateId
@@ -186,6 +204,7 @@ extension DownloadedMangaView.ViewModel {
     func delete(chapters ids: Set<ChapterIdentifier>) {
         let chapterKeys = Set(ids.map(\.chapterKey))
         let selected = chapters.filter { chapterKeys.contains($0.chapterId) }
+        deletionInProgress = true
 
         // Optimistically update UI immediately
         withAnimation(.easeOut(duration: 0.2)) {
@@ -201,6 +220,8 @@ extension DownloadedMangaView.ViewModel {
                     chapterKey: $0.chapterId
                 )
             })
+            deletionInProgress = false
+            await performBackgroundUpdate()
         }
     }
 
