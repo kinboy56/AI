@@ -197,6 +197,22 @@ extension DownloadsView.ViewModel {
         }
     }
 
+    func delete(mangaIds: Set<MangaIdentifier>) {
+        let selected = downloadedManga.filter { mangaIds.contains($0.mangaIdentifier) }
+        withAnimation(.easeOut(duration: 0.3)) {
+            downloadedManga.removeAll { mangaIds.contains($0.mangaIdentifier) }
+            totalCount = downloadedManga.count
+            let remainingSize = downloadedManga.reduce(Int64(0)) { $0 + $1.totalSize }
+            totalSize = ByteCountFormatter.string(fromByteCount: remainingSize, countStyle: .file)
+        }
+
+        Task {
+            for manga in selected {
+                await DownloadManager.shared.deleteChapters(for: manga.mangaIdentifier)
+            }
+        }
+    }
+
     func confirmDeleteAll() {
         showingDeleteAllConfirmation = true
     }
