@@ -21,7 +21,7 @@ extension DownloadsView {
         // Non-reactive state for background updates
         private var backgroundUpdateInProgress = false
         private var backgroundUpdatePending = false
-        private var deletionInProgress = false
+        private var activeDeletionCount = 0
         private var lastUpdateId = UUID()
         private var updateDebouncer: Timer?
         private var cancellables = Set<AnyCancellable>()
@@ -62,7 +62,7 @@ extension DownloadsView.ViewModel {
     /// Background update that preserves user navigation and minimizes UI disruption
     private func performBackgroundUpdate() async {
         // Prevent concurrent background updates, but run once more after the current mutation settles
-        guard !deletionInProgress else {
+        guard activeDeletionCount == 0 else {
             backgroundUpdatePending = true
             return
         }
@@ -74,7 +74,7 @@ extension DownloadsView.ViewModel {
         backgroundUpdatePending = false
         defer {
             backgroundUpdateInProgress = false
-            if backgroundUpdatePending && !deletionInProgress {
+            if backgroundUpdatePending && activeDeletionCount == 0 {
                 backgroundUpdatePending = false
                 Task { [weak self] in
                     await self?.performBackgroundUpdate()
@@ -91,7 +91,7 @@ extension DownloadsView.ViewModel {
 
         await MainActor.run {
             // Check if this update is still relevant (not superseded by another)
-            guard updateId == lastUpdateId else { return }
+            guard updateId == lastUpdateId, activeDeletionCount == 0 else { return }
 
             // Perform selective updates using intelligent diffing
             updateDataSelectively(
@@ -217,7 +217,8 @@ extension DownloadsView.ViewModel {
 
     func delete(mangaIds: Set<MangaIdentifier>) {
         let selected = downloadedManga.filter { mangaIds.contains($0.mangaIdentifier) }
-        deletionInProgress = true
+        activeDeletionCount += 1
+        lastUpdateId = UUID()
         withAnimation(.easeOut(duration: 0.3)) {
             downloadedManga.removeAll { mangaIds.contains($0.mangaIdentifier) }
             totalCount = downloadedManga.count
@@ -229,7 +230,7 @@ extension DownloadsView.ViewModel {
             for manga in selected {
                 await DownloadManager.shared.deleteChapters(for: manga.mangaIdentifier)
             }
-            deletionInProgress = false
+            activeDeletionCount -= 1
             await performBackgroundUpdate()
         }
     }

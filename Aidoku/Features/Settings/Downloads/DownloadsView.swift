@@ -111,8 +111,10 @@ struct DownloadsView: View {
         .onChange(of: viewModel.downloadedManga) { manga in
             let validIds = Set(manga.map(\.mangaIdentifier))
             selectedManga = selectedManga.intersection(validIds)
-            if manga.isEmpty && editMode == .active {
+            if selectedManga.isEmpty {
                 showingRemoveConfirmation = false
+            }
+            if manga.isEmpty && editMode == .active {
                 withAnimation {
                     editMode = .inactive
                 }

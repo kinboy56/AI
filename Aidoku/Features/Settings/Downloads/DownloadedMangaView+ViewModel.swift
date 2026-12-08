@@ -23,7 +23,7 @@ extension DownloadedMangaView {
         // Non-reactive state for background management
         private var backgroundUpdateInProgress = false
         private var backgroundUpdatePending = false
-        private var deletionInProgress = false
+        private var activeDeletionCount = 0
         private var lastUpdateId = UUID()
         private var updateDebouncer: Timer?
         private var cancellables = Set<AnyCancellable>()
@@ -118,7 +118,7 @@ extension DownloadedMangaView.ViewModel {
 
     /// Background update that preserves scroll position and selection state
     private func performBackgroundUpdate() async {
-        guard !deletionInProgress else {
+        guard activeDeletionCount == 0 else {
             backgroundUpdatePending = true
             return
         }
@@ -130,7 +130,7 @@ extension DownloadedMangaView.ViewModel {
         backgroundUpdatePending = false
         defer {
             backgroundUpdateInProgress = false
-            if backgroundUpdatePending && !deletionInProgress {
+            if backgroundUpdatePending && activeDeletionCount == 0 {
                 backgroundUpdatePending = false
                 Task { [weak self] in
                     await self?.performBackgroundUpdate()
@@ -145,7 +145,7 @@ extension DownloadedMangaView.ViewModel {
         let newChapters = await DownloadManager.shared.getDownloadedChapters(for: manga.mangaIdentifier)
         let updatedMangaStatus = await fetchUpdatedMangaLibraryStatus()
 
-        guard updateId == lastUpdateId else { return }
+        guard updateId == lastUpdateId, activeDeletionCount == 0 else { return }
 
         // Update library status immediately (doesn't affect list)
         if updatedMangaStatus != manga.isInLibrary {
@@ -204,7 +204,8 @@ extension DownloadedMangaView.ViewModel {
     func delete(chapters ids: Set<ChapterIdentifier>) {
         let chapterKeys = Set(ids.map(\.chapterKey))
         let selected = chapters.filter { chapterKeys.contains($0.chapterId) }
-        deletionInProgress = true
+        activeDeletionCount += 1
+        lastUpdateId = UUID()
 
         // Optimistically update UI immediately
         withAnimation(.easeOut(duration: 0.2)) {
@@ -220,7 +221,7 @@ extension DownloadedMangaView.ViewModel {
                     chapterKey: $0.chapterId
                 )
             })
-            deletionInProgress = false
+            activeDeletionCount -= 1
             await performBackgroundUpdate()
         }
     }
