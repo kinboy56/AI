@@ -591,6 +591,18 @@ extension MangaView {
                 let viewController = SwiftUINavigationViewController(rootView: migrateView)
                 path.present(viewController)
             },
+            toggleNeverUpdate: {
+                let newValue = viewModel.manga.updateStrategy != .never
+                Task {
+                    let saved = await CoreDataManager.shared.setNeverUpdate(
+                        mangaIds: [viewModel.manga.identifier],
+                        neverUpdate: newValue
+                    )
+                    guard saved else { return }
+                    viewModel.manga.updateStrategy = newValue ? .never : .always
+                    NotificationCenter.default.post(name: .updateLibrary, object: nil)
+                }
+            },
             showShareSheet: showShareSheet(item:),
             removeDownloads: {
                 showRemoveAllConfirm = true
@@ -886,6 +898,7 @@ private struct RightNavbarButton: View, Equatable {
     private let hasDownloads: Bool
     private let canDownload: Bool
     private let isEditing: Bool
+    private let neverUpdate: Bool
     private let refresh: () async -> Void
 
     let markAllRead: () -> Void
@@ -894,6 +907,7 @@ private struct RightNavbarButton: View, Equatable {
     let downloadUnread: (Int?) -> Void
     let editCategories: () -> Void
     let migrate: () -> Void
+    let toggleNeverUpdate: () -> Void
     let showShareSheet: (URL) -> Void
     let removeDownloads: () -> Void
 
@@ -908,6 +922,7 @@ private struct RightNavbarButton: View, Equatable {
         downloadUnread: @escaping (Int?) -> Void,
         editCategories: @escaping () -> Void,
         migrate: @escaping () -> Void,
+        toggleNeverUpdate: @escaping () -> Void,
         showShareSheet: @escaping (URL) -> Void,
         removeDownloads: @escaping () -> Void,
         editMode: Binding<EditMode>
@@ -919,6 +934,7 @@ private struct RightNavbarButton: View, Equatable {
         self.canDownload = viewModel.source != nil
             && !viewModel.manga.isLocal()
             && !(viewModel.manga.chapters?.isEmpty ?? true)
+        self.neverUpdate = viewModel.manga.updateStrategy == .never
         self.refresh = refreshController.refresh
 
         self.markAllRead = markAllRead
@@ -927,6 +943,7 @@ private struct RightNavbarButton: View, Equatable {
         self.downloadUnread = downloadUnread
         self.editCategories = editCategories
         self.migrate = migrate
+        self.toggleNeverUpdate = toggleNeverUpdate
         self.showShareSheet = showShareSheet
         self.removeDownloads = removeDownloads
 
@@ -988,6 +1005,14 @@ private struct RightNavbarButton: View, Equatable {
                         Label(NSLocalizedString("SELECT_CHAPTERS"), systemImage: "checkmark.circle")
                     }
                     if bookmarked {
+                        Button {
+                            toggleNeverUpdate()
+                        } label: {
+                            Label(
+                                NSLocalizedString(neverUpdate ? "RESUME_UPDATES" : "SKIP_UPDATES"),
+                                systemImage: neverUpdate ? "arrow.clockwise" : "eye.slash"
+                            )
+                        }
                         if hasCategories {
                             Button {
                                 editCategories()
@@ -1044,6 +1069,7 @@ private struct RightNavbarButton: View, Equatable {
             && lhs.hasDownloads == rhs.hasDownloads
             && lhs.canDownload == rhs.canDownload
             && lhs.isEditing == rhs.isEditing
+            && lhs.neverUpdate == rhs.neverUpdate
     }
 }
 

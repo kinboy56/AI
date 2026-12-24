@@ -46,6 +46,7 @@ class Manga: Codable, Hashable {
     var lastChapter: Date?
     var lastRead: Date?
     var dateAdded: Date?
+    var editedKeys: Int32?
 
     init(
         sourceId: String,
@@ -70,7 +71,8 @@ class Manga: Codable, Hashable {
         lastUpdatedChapters: Date? = nil,
         lastChapter: Date? = nil,
         lastRead: Date? = nil,
-        dateAdded: Date? = nil
+        dateAdded: Date? = nil,
+        editedKeys: Int32? = nil
     ) {
         self.sourceId = sourceId
         self.id = id
@@ -95,6 +97,7 @@ class Manga: Codable, Hashable {
         self.lastChapter = lastChapter
         self.lastRead = lastRead
         self.dateAdded = dateAdded
+        self.editedKeys = editedKeys
     }
 
     func load(from manga: Manga) {

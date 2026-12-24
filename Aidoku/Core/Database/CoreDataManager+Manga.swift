@@ -119,6 +119,53 @@ extension CoreDataManager {
         }
     }
 
+    /// Skip or resume library updates for the given manga.
+    @discardableResult
+    func setNeverUpdate(mangaIds: [MangaIdentifier], neverUpdate: Bool) async -> Bool {
+        guard !mangaIds.isEmpty else { return true }
+        return await container.performBackgroundTask { context in
+            // a library refresh may save the same object, prefer the user's choice
+            context.mergePolicy = NSMergePolicy(merge: .mergeByPropertyObjectTrumpMergePolicyType)
+            var found = false
+            for mangaId in mangaIds {
+                guard let object = self.getManga(mangaId: mangaId, context: context) else { continue }
+                found = true
+                object.neverUpdate = neverUpdate
+                var editedKeys = EditedKeys(rawValue: object.editedKeys)
+                // keep the bit when resuming so a source status cannot turn skipping back on
+                editedKeys.insert(.neverUpdate)
+                object.editedKeys = editedKeys.rawValue
+            }
+            guard found else { return false }
+            do {
+                try context.save()
+                return true
+            } catch {
+                LogManager.logger.error("CoreDataManager.setNeverUpdate: \(error.localizedDescription)")
+                return false
+            }
+        }
+    }
+
+    /// Returns library manga whose updates are currently skipped.
+    func getSkippedUpdateManga(context: NSManagedObjectContext) -> [MangaInfo] {
+        let request = MangaObject.fetchRequest()
+        request.predicate = NSPredicate(format: "neverUpdate == YES AND libraryObject != nil")
+        guard let objects = try? context.fetch(request) else { return [] }
+        return objects.map { object in
+            MangaInfo(
+                id: object.identifier,
+                coverUrl: object.cover.flatMap { URL(string: $0) },
+                title: object.title,
+                author: object.author,
+                url: object.url.flatMap { URL(string: $0) },
+                neverUpdate: true
+            )
+        }.sorted {
+            ($0.title ?? "").localizedCaseInsensitiveCompare($1.title ?? "") == .orderedAscending
+        }
+    }
+
     func hasEditedKey(
         mangaId: MangaIdentifier,
         key: EditedKeys,

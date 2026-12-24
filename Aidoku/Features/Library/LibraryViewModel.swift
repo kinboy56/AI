@@ -274,7 +274,8 @@ extension LibraryViewModel {
                     coverUrl: mangaObject.cover.flatMap { URL(string: $0) },
                     title: mangaObject.title,
                     author: mangaObject.author,
-                    url: mangaObject.url.flatMap { URL(string: $0) }
+                    url: mangaObject.url.flatMap { URL(string: $0) },
+                    neverUpdate: mangaObject.neverUpdate
                 )
 
                 sourceKeys.insert(mangaObject.sourceId)

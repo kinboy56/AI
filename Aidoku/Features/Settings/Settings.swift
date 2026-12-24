@@ -325,6 +325,11 @@ extension Settings {
                         ))
                     ),
                     .init(
+                        key: "Library.skippedTitles",
+                        title: NSLocalizedString("SKIPPED_TITLES"),
+                        value: .custom
+                    ),
+                    .init(
                         key: AppSettings.library.excludedUpdateCategories.key,
                         title: NSLocalizedString("EXCLUDED_CATEGORIES"),
                         value: .custom

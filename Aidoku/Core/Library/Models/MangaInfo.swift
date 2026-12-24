@@ -16,6 +16,8 @@ struct MangaInfo: Hashable, Sendable {
 
     var url: URL?
 
+    var neverUpdate: Bool = false
+
     var unread: Int = 0
     var downloads: Int = 0
 
@@ -26,7 +28,8 @@ struct MangaInfo: Hashable, Sendable {
             title: title,
             author: author,
             coverUrl: coverUrl,
-            url: url
+            url: url,
+            updateStrategy: neverUpdate ? .never : .always
         )
     }
 }

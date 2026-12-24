@@ -129,7 +129,8 @@ public class MangaObject: NSManagedObject {
             lastUpdatedChapters: libraryObject?.lastUpdatedChapters,
             lastChapter: libraryObject?.lastChapter,
             lastRead: libraryObject?.lastRead,
-            dateAdded: libraryObject?.dateAdded
+            dateAdded: libraryObject?.dateAdded,
+            editedKeys: editedKeys
         )
     }
 

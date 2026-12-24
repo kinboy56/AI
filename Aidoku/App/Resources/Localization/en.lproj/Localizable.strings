@@ -483,6 +483,13 @@
 "LIBRARY_UPDATING" = "Library Updating";
 "UPDATE_INTERVAL" = "Update Interval";
 "SKIP_TITLES" = "Skip Titles";
+"SKIP_UPDATES" = "Skip Updates";
+"RESUME_UPDATES" = "Resume Updates";
+"SKIPPED_TITLES" = "Skipped Titles";
+"SKIPPED_TITLES_FOOTER" = "These titles are excluded from library updates. Swipe left or use Edit to resume updates.";
+"NO_SKIPPED_TITLES" = "No Skipped Titles";
+"RESUME_ALL_UPDATES" = "Resume All Updates";
+"RESUME_ALL_UPDATES_CONFIRM" = "Resume library updates for all skipped titles?";
 "ONLY_UPDATE_ON_WIFI" = "Only Update on Wi-Fi";
 "ONLY_DOWNLOAD_ON_WIFI" = "Only Download on Wi-Fi";
 "EXCLUDED_CATEGORIES" = "Excluded Categories";

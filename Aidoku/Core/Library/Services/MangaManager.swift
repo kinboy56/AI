@@ -252,6 +252,9 @@ extension MangaManager {
                 mangaId: newManga.identifier,
                 context: context
             ) {
+                if let editedKeys = manga.editedKeys, let mangaObject = libraryObject.manga {
+                    mangaObject.editedKeys = editedKeys
+                }
                 if
                     let lastOpened,
                     let lastUpdated,

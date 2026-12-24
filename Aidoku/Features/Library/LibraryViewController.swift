@@ -1588,6 +1588,39 @@ extension LibraryViewController {
                 ))
             }
 
+            let anyUpdatesSkipped = mangaInfo.contains(where: \.neverUpdate)
+            let allUpdatesSkipped = mangaInfo.allSatisfy(\.neverUpdate)
+            let mangaIds = mangaInfo.map(\.id)
+
+            func updateSkipAction(titleKey: String, imageName: String, skip: Bool) -> UIAction {
+                UIAction(
+                    title: NSLocalizedString(titleKey),
+                    image: UIImage(systemName: imageName)
+                ) { _ in
+                    Task {
+                        let saved = await CoreDataManager.shared.setNeverUpdate(
+                            mangaIds: mangaIds,
+                            neverUpdate: skip
+                        )
+                        guard saved else { return }
+                        await MainActor.run {
+                            NotificationCenter.default.post(name: .updateLibrary, object: nil)
+                        }
+                    }
+                }
+            }
+
+            if !allUpdatesSkipped {
+                bottomMenuChildren.append(
+                    updateSkipAction(titleKey: "SKIP_UPDATES", imageName: "eye.slash", skip: true)
+                )
+            }
+            if anyUpdatesSkipped {
+                bottomMenuChildren.append(
+                    updateSkipAction(titleKey: "RESUME_UPDATES", imageName: "arrow.clockwise", skip: false)
+                )
+            }
+
             if self.viewModel.isInRealCategory {
                 bottomMenuChildren.append(UIAction(
                     title: NSLocalizedString("REMOVE_FROM_CATEGORY"),

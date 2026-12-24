@@ -392,8 +392,9 @@ extension MangaView.ViewModel {
     // fetches manga data, from coredata if in library or from source if not
     func fetchData() async {
         let mangaId = manga.identifier
-        let inLibrary = await CoreDataManager.shared.container.performBackgroundTask { @Sendable context in
-            CoreDataManager.shared.hasLibraryManga(mangaId: mangaId, context: context)
+        let (inLibrary, neverUpdate) = await CoreDataManager.shared.container.performBackgroundTask { @Sendable context in
+            let libraryObject = CoreDataManager.shared.getLibraryManga(mangaId: mangaId, context: context)
+            return (libraryObject != nil, libraryObject?.manga?.neverUpdate ?? false)
         }
         if inLibrary {
             // load data from db
@@ -408,6 +409,7 @@ extension MangaView.ViewModel {
 
             var newManga = self.manga
             newManga.chapters = chapters
+            newManga.updateStrategy = neverUpdate ? .never : .always
             withAnimation {
                 self.manga = newManga
                 self.chapters = filteredChapters()
